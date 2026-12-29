@@ -6,7 +6,7 @@ A working guide for anyone (human or AI assistant) who needs to understand, main
 
 JobScrappers is an automated job alert bot. Every 30 minutes, GitHub Actions runs a Python script that:
 
-1. Scrapes 15+ job sources (Nigerian job boards, global remote boards, NGO/UN/Africa boards, and public Telegram job channels).
+1. Scrapes 29 job sources (Nigerian job boards, global remote boards, NGO/UN/Africa boards, and public Telegram job channels).
 2. Skips jobs that were already sent (deduplication).
 3. Filters out jobs Nigerians cannot realistically apply to.
 4. Sends each remaining job to a private Telegram channel as a short message with an **Apply Now** button.

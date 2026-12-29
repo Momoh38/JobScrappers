@@ -49,6 +49,17 @@ from scrapers.virtustant      import scrape_virtustant
 from scrapers.hireeast import scrape_hireeast
 from scrapers.revicemycv import scrape_revicemycv
 
+# Newly added all-jobs sources (no customer-support-only restriction)
+from scrapers.jobspresso      import scrape_jobspresso
+from scrapers.workable        import scrape_workable
+from scrapers.talentapply     import scrape_talentapply
+from scrapers.jobpulseng      import scrape_jobpulseng
+from scrapers.jobberman_remote import scrape_jobberman_remote
+from scrapers.myjobmag_remote import scrape_myjobmag_remote
+from scrapers.jobzilla_remote import scrape_jobzilla_remote
+from scrapers.hotnigerianjobs_remote import scrape_hotnigerianjobs_remote
+from scrapers.vahired         import scrape_vahired
+
 # Social Media - GOOD (Nigeria-friendly, NEVER filter)
 from scrapers.telegram_channels import scrape_telegram_channels
 
@@ -104,6 +115,12 @@ ALWAYS_KEEP_SOURCES = [
     "JobGurus",   # Nigerian job board
     "Africa Jobs", # African jobs
     "NGO / UN Jobs", # UN jobs often in Africa
+    "JobPulseNG",          # Nigerian job board
+    "Jobberman Remote",    # Nigerian job board
+    "MyJobMag Remote",     # Nigerian job board
+    "Jobzilla Remote",     # Nigerian job board
+    "HotNigerianJobs Remote",  # Nigerian job board
+    "VAHired",             # Nigeria-eligible remote placements
 ]
 
 
@@ -234,6 +251,18 @@ def run():
         # NEW SOURCES (Africa-based, Nigeria-accessible)
         ("HireEast",            scrape_hireeast),
         ("ReviceMyCV",          scrape_revicemycv),
+
+        # Newly added all-jobs sources (no customer-support-only restriction)
+        ("Jobspresso",          scrape_jobspresso),
+        ("Workable",            scrape_workable),
+        ("TalentApply",         scrape_talentapply),
+        ("JobPulseNG",          scrape_jobpulseng),
+        ("Jobberman Remote",    scrape_jobberman_remote),
+        ("MyJobMag Remote",     scrape_myjobmag_remote),
+        ("Jobzilla Remote",     scrape_jobzilla_remote),
+        ("HotNigerianJobs Remote", scrape_hotnigerianjobs_remote),
+        ("VAHired",             scrape_vahired),
+
         # Social Media (NEVER FILTER - Nigerian job groups)
         ("Telegram",            scrape_telegram_channels),
     ]
