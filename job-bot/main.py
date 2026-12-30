@@ -59,6 +59,11 @@ from scrapers.myjobmag_remote import scrape_myjobmag_remote
 from scrapers.jobzilla_remote import scrape_jobzilla_remote
 from scrapers.hotnigerianjobs_remote import scrape_hotnigerianjobs_remote
 from scrapers.vahired         import scrape_vahired
+from scrapers.justremote      import scrape_justremote
+from scrapers.cryptojobslist  import scrape_cryptojobslist
+from scrapers.web3career      import scrape_web3career
+from scrapers.skipthedrive    import scrape_skipthedrive
+from scrapers.nodesk          import scrape_nodesk
 
 # Social Media - GOOD (Nigeria-friendly, NEVER filter)
 from scrapers.telegram_channels import scrape_telegram_channels
@@ -262,6 +267,11 @@ def run():
         ("Jobzilla Remote",     scrape_jobzilla_remote),
         ("HotNigerianJobs Remote", scrape_hotnigerianjobs_remote),
         ("VAHired",             scrape_vahired),
+        ("JustRemote",          scrape_justremote),
+        ("CryptoJobsList",      scrape_cryptojobslist),
+        ("Web3.career",         scrape_web3career),
+        ("SkipTheDrive",        scrape_skipthedrive),
+        ("NoDesk",              scrape_nodesk),
 
         # Social Media (NEVER FILTER - Nigerian job groups)
         ("Telegram",            scrape_telegram_channels),
