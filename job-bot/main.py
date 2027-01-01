@@ -332,6 +332,9 @@ def run():
     skipped_seen   = 0
     skipped_filter = 0
     failed_send    = 0
+    found_count    = 0
+    found_by_source = {}
+    sent_by_source  = {}
 
     for job in all_jobs:
         job_url = job.get('url', '')
@@ -345,6 +348,10 @@ def run():
             skipped_seen += 1
             continue
 
+        found_count += 1
+        source_name = job.get("source") or "Unknown"
+        found_by_source[source_name] = found_by_source.get(source_name, 0) + 1
+
         if not is_halal(job):
             skipped_filter += 1
             continue
@@ -354,6 +361,7 @@ def run():
             if success:
                 seen_jobs.add(job_id)
                 new_count += 1
+                sent_by_source[source_name] = sent_by_source.get(source_name, 0) + 1
             else:
                 failed_send += 1
             time.sleep(0.5)
@@ -365,14 +373,17 @@ def run():
     save_json(HEALTH_FILE, health)
 
     stats = {
-        "timestamp":     datetime.now().isoformat(),
-        "sent":          new_count,
-        "filtered":      skipped_filter,
-        "seen":          skipped_seen,
-        "failed":        failed_send,
+        "timestamp":       datetime.now().isoformat(),
+        "found":           found_count,
+        "sent":            new_count,
+        "filtered":        skipped_filter,
+        "seen":            skipped_seen,
+        "failed":          failed_send,
         "location_filtered": location_filtered,
-        "sources":       len(scrapers),
-        "source_counts": source_counts,
+        "sources":         len(scrapers),
+        "source_counts":   source_counts,
+        "found_by_source": found_by_source,
+        "sent_by_source":  sent_by_source,
     }
     history.append(stats)
     save_json(STATS_FILE, history[-500:])

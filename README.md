@@ -98,7 +98,7 @@ Every time the bot runs (every 30 minutes via GitHub Actions), it follows these 
 - ✅ **Smart Filtering** — Filters out US-only, Europe-only, Asia, Israel jobs
 - ✅ **Clean Telegram Messages** — Just job title + Apply Now button (no clutter)
 - ✅ **Real Application Links** — Direct links to apply, not group links
-- ✅ **Monthly Reports Only** — No spam, just one summary on the 1st of each month
+- ✅ **Monthly Reports Only** — One accurate monthly summary on the 1st, aggregating every run in the previous month
 - ✅ **Automatic Health Alerts** — Notifies if any scraper fails
 - ✅ **Completely Free** — All job sources are free to apply, runs on GitHub free tier
 

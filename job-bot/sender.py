@@ -8,7 +8,7 @@ import requests
 import time
 import re
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 # Rate limiting
 _last_message_time = 0
@@ -21,17 +21,67 @@ BASE_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 # File to track cumulative stats
 CUMULATIVE_STATS_FILE = "cumulative_stats.json"
+CUMULATIVE_SCHEMA_VERSION = 2
+WAT = timezone(timedelta(hours=1))
 
 
-def load_cumulative_stats():
-    """Load cumulative stats from file"""
+def _new_month_bucket():
+    return {
+        "runs": 0,
+        "found": 0,
+        "sent": 0,
+        "filtered": 0,
+        "location_filtered": 0,
+        "seen": 0,
+        "failed": 0,
+        "found_source_counts": {},
+        "sent_source_counts": {},
+    }
+
+
+def _fresh_cumulative(now):
+    return {
+        "schema_version": CUMULATIVE_SCHEMA_VERSION,
+        "total_jobs_found": 0,
+        "total_jobs_sent": 0,
+        "total_months": 0,
+        "found_source_counts": {},
+        "sent_source_counts": {},
+        "first_run": now.isoformat(),
+        "month_key": now.strftime("%Y-%m"),
+        "month": _new_month_bucket(),
+    }
+
+
+def load_cumulative_stats(now=None):
+    """Load cumulative stats (or start clean on legacy schema)."""
+    now = now or datetime.now(WAT)
     if os.path.exists(CUMULATIVE_STATS_FILE):
         try:
             with open(CUMULATIVE_STATS_FILE, 'r') as f:
-                return json.load(f)
-        except:
+                data = json.load(f)
+            if isinstance(data, dict) and data.get("schema_version") == CUMULATIVE_SCHEMA_VERSION:
+                data.setdefault("total_jobs_found", 0)
+                data.setdefault("total_jobs_sent", 0)
+                data.setdefault("total_months", 0)
+                data.setdefault("found_source_counts", {})
+                data.setdefault("sent_source_counts", {})
+                data.setdefault("first_run", now.isoformat())
+                data.setdefault("month_key", now.strftime("%Y-%m"))
+                bucket = _new_month_bucket()
+                stored = data.get("month")
+                if isinstance(stored, dict):
+                    for key, value in stored.items():
+                        if key in bucket and isinstance(bucket[key], dict) and isinstance(value, dict):
+                            bucket[key] = dict(value)
+                        elif key in bucket:
+                            bucket[key] = value
+                data["month"] = bucket
+                return data
+            print("     ⚠️ Resetting legacy cumulative stats to accurate schema v2")
+        except Exception:
             pass
-    return {"total_jobs_found": 0, "total_jobs_sent": 0, "total_months": 0, "first_run": datetime.now().isoformat()}
+    return _fresh_cumulative(now)
 
 
 def save_cumulative_stats(stats):
@@ -39,7 +89,7 @@ def save_cumulative_stats(stats):
     try:
         with open(CUMULATIVE_STATS_FILE, 'w') as f:
             json.dump(stats, f, indent=2)
-    except:
+    except Exception:
         pass
 
 
@@ -152,78 +202,137 @@ def send_job(job: dict) -> bool:
         return False
 
 
-def send_stats(stats: dict):
-    """
-    ONLY send monthly report (on the 1st of each month)
-    Includes cumulative totals from launch
-    """
-    today = datetime.now()
-    
-    # Only send on the 1st day of each month
-    if today.day == 1:
-        send_monthly_report(stats)
-    else:
-        print(f"     📊 Stats recorded (next report on {today.replace(day=1).strftime('%B 1st')})")
+def _add_map(target: dict, values: dict):
+    for key, value in (values or {}).items():
+        try:
+            n = int(value or 0)
+        except Exception:
+            continue
+        if n:
+            target[key] = target.get(key, 0) + n
 
 
-def send_monthly_report(stats: dict):
-    """Send monthly summary report with cumulative totals"""
-    now = datetime.now()
-    last_month = now.strftime("%B %Y")
-    
-    # Load cumulative stats
-    cumulative = load_cumulative_stats()
-    
-    # Update cumulative stats with this month's data
-    cumulative["total_jobs_found"] += stats.get('sent', 0) + stats.get('filtered', 0)
-    cumulative["total_jobs_sent"] += stats.get('sent', 0)
-    cumulative["total_months"] += 1
-    cumulative["last_update"] = datetime.now().isoformat()
-    
-    # Save updated cumulative stats
-    save_cumulative_stats(cumulative)
-    
-    # Format first run date
-    first_run = datetime.fromisoformat(cumulative["first_run"]).strftime("%B %Y")
-    
-    # Build the report
+def _add_run(bucket: dict, stats: dict):
+    defaults = _new_month_bucket()
+    for key, value in defaults.items():
+        bucket.setdefault(key, value)
+        if isinstance(value, dict) and not isinstance(bucket[key], dict):
+            bucket[key] = {}
+    bucket["runs"] += 1
+    found = stats.get("found")
+    if found is None:
+        found = (
+            int(stats.get("sent", 0) or 0)
+            + int(stats.get("filtered", 0) or 0)
+            + int(stats.get("location_filtered", 0) or 0)
+        )
+    bucket["found"] += int(found or 0)
+    bucket["sent"] += int(stats.get("sent", 0) or 0)
+    bucket["filtered"] += int(stats.get("filtered", 0) or 0)
+    bucket["location_filtered"] += int(stats.get("location_filtered", 0) or 0)
+    bucket["seen"] += int(stats.get("seen", 0) or 0)
+    bucket["failed"] += int(stats.get("failed", 0) or 0)
+    found_sources = stats.get("found_by_source")
+    if found_sources is None:
+        found_sources = stats.get("source_counts") or {}
+    _add_map(bucket["found_source_counts"], found_sources)
+    _add_map(bucket["sent_source_counts"], stats.get("sent_by_source") or {})
+
+
+def send_stats(stats: dict, now=None):
+    """
+    Called once per run. Adds this run to the current month's totals.
+    When the first run of a NEW month happens, sends ONE report covering the
+    previous month, folds it into lifetime totals, and starts a fresh month.
+    """
+    now = now or datetime.now(WAT)
+    this_key = now.strftime("%Y-%m")
+    cum = load_cumulative_stats(now)
+
+    if cum["month_key"] != this_key:
+        if cum["month"]["runs"] > 0:
+            if not send_monthly_report(cum, now):
+                save_cumulative_stats(cum)
+                return
+        cum["month_key"] = this_key
+        cum["month"] = _new_month_bucket()
+
+    _add_run(cum["month"], stats)
+    save_cumulative_stats(cum)
+    print("     📊 Stats recorded (report is sent on the first run of next month)")
+
+
+def _first_of_next_month(now: datetime) -> str:
+    year, month = (now.year + 1, 1) if now.month == 12 else (now.year, now.month + 1)
+    return datetime(year, month, 1).strftime("%B 1st, %Y")
+
+
+def send_monthly_report(cum: dict, now: datetime) -> bool:
+    """Send the report for the month that just ended and update lifetime totals."""
+    month = cum["month"]
+    report_month = datetime.strptime(cum["month_key"], "%Y-%m").strftime("%B %Y")
+    life_sent = cum["total_jobs_sent"] + month["sent"]
+    life_found = cum["total_jobs_found"] + month["found"]
+    life_months = cum["total_months"] + 1
+    life_found_sources = dict(cum.get("found_source_counts") or {})
+    _add_map(life_found_sources, month.get("found_source_counts") or {})
+    life_sent_sources = dict(cum.get("sent_source_counts") or {})
+    _add_map(life_sent_sources, month.get("sent_source_counts") or {})
+    try:
+        first_run = datetime.fromisoformat(cum["first_run"]).strftime("%B %Y")
+    except Exception:
+        first_run = report_month
+
     lines = [
-        f"📊 *Monthly Job Report - {last_month}*",
-        f"🕐 Generated: {now.strftime('%d %b %Y, %I:%M %p')}\n",
-        f"📨 Jobs sent this month: *{stats.get('sent', 0)}*",
-        f"🚫 Filtered out this month: *{stats.get('filtered', 0)}*",
-        f"👁️ Already seen this month: *{stats.get('seen', 0)}*",
-        f"📡 Active sources: *{stats.get('sources', 0)}*\n",
-        f"─" * 30,
-        f"\n📈 *Lifetime Stats (Since {first_run})*",
-        f"🔍 Total jobs found: *{cumulative['total_jobs_found']:,}*",
-        f"📨 Total jobs sent: *{cumulative['total_jobs_sent']:,}*",
-        f"📅 Months active: *{cumulative['total_months']}*",
+        f"📊 *Monthly Job Report - {report_month}*",
+        f"🕐 Generated: {now.strftime('%d %b %Y, %I:%M %p')} WAT\n",
+        f"🔄 Bot runs: *{month['runs']:,}*",
+        f"🔍 New jobs found: *{month['found']:,}*",
+        f"📨 Jobs sent: *{month['sent']:,}*",
+        f"🚫 Filtered out: *{month['filtered']:,}*",
+        f"📍 Location-filtered: *{month['location_filtered']:,}*",
     ]
-    
-    # Add top sources for this month
-    breakdowns = stats.get("source_counts", {})
-    if breakdowns:
-        top = sorted(breakdowns.items(), key=lambda x: x[1], reverse=True)[:5]
-        lines.append("\n*Top sources this month:*")
-        for src, count in top:
-            if count > 0:
-                lines.append(f"  • {src}: {count} jobs")
-    
-    # Add top sources overall (if available)
-    if "source_counts" in cumulative:
-        top_overall = sorted(cumulative.get("source_counts", {}).items(), key=lambda x: x[1], reverse=True)[:3]
-        if top_overall:
-            lines.append("\n*Top sources overall:*")
-            for src, count in top_overall:
-                if count > 0:
-                    lines.append(f"  • {src}: {count} jobs")
-    
-    lines.append(f"\n_Next report: {now.replace(day=1, month=now.month+1).strftime('%B 1st, %Y') if now.month < 12 else 'January 1st, ' + str(now.year+1)}_")
-    
-    _send_text("\n".join(lines))
-    print(f"     📊 Monthly report sent for {last_month}")
-    print(f"     📈 Total jobs found since launch: {cumulative['total_jobs_found']:,}")
+    if month["seen"]:
+        lines.append(f"👁️ Duplicates skipped: *{month['seen']:,}*")
+    if month["failed"]:
+        lines.append(f"⚠️ Failed sends: *{month['failed']:,}*")
+
+    top_sent = sorted(
+        month.get("sent_source_counts", {}).items(), key=lambda x: x[1], reverse=True
+    )[:5]
+    top_sent = [(src, count) for src, count in top_sent if count > 0]
+    if top_sent:
+        lines.append("\n*Top sources by jobs sent:*")
+        lines += [f"  • {src}: {count}" for src, count in top_sent]
+
+    lines += [
+        "\n" + "─" * 30,
+        f"\n📈 *Lifetime Stats (Since {first_run})*",
+        f"🔍 Total jobs found: *{life_found:,}*",
+        f"📨 Total jobs sent: *{life_sent:,}*",
+        f"📅 Months active: *{life_months}*",
+    ]
+    top_all = sorted(
+        cum.get("sent_source_counts", {}).items(), key=lambda x: x[1], reverse=True
+    )[:3]
+    top_all = [(src, count) for src, count in top_all if count > 0]
+    if life_months > 1 and top_all:
+        lines.append("\n*Top sources overall (by jobs sent):*")
+        lines += [f"  • {src}: {count}" for src, count in top_all]
+    lines.append(f"\n_Next report: {_first_of_next_month(now)}_")
+
+    if not _send_text("\n".join(lines)):
+        return False
+
+    cum["total_jobs_sent"] = life_sent
+    cum["total_jobs_found"] = life_found
+    cum["total_months"] = life_months
+    cum["found_source_counts"] = life_found_sources
+    cum["sent_source_counts"] = life_sent_sources
+    cum["last_report_month"] = cum["month_key"]
+    print(f"     📊 Monthly report sent for {report_month}")
+    print(f"     📈 Total jobs found since launch: {life_found:,}")
+    return True
 
 
 def send_health_alert(scraper_name: str, consecutive_failures: int):
@@ -238,7 +347,7 @@ def send_alert(scraper_name: str, consecutive_failures: int):
 
 
 def _send_text(text: str):
-    """Send plain text"""
+    """Send plain text. Returns True if Telegram accepted the message."""
     payload = {
         "chat_id": CHANNEL_ID,
         "text": text,
@@ -246,7 +355,9 @@ def _send_text(text: str):
         "disable_web_page_preview": True,
     }
     try:
-        requests.post(f"{BASE_URL}/sendMessage", json=payload, timeout=10)
+        r = requests.post(f"{BASE_URL}/sendMessage", json=payload, timeout=10)
         time.sleep(0.5)
+        return r.status_code == 200
     except Exception as e:
         print(f"     ⚠️ Failed to send text: {e}")
+        return False

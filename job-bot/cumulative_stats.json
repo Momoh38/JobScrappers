@@ -1,7 +1,21 @@
 {
+  "schema_version": 2,
   "total_jobs_found": 0,
   "total_jobs_sent": 0,
   "total_months": 0,
-  "source_counts": {},
-  "first_run": "2026-06-01T00:00:00"
+  "found_source_counts": {},
+  "sent_source_counts": {},
+  "first_run": "2027-01-01T00:00:00+01:00",
+  "month_key": "2027-01",
+  "month": {
+    "runs": 0,
+    "found": 0,
+    "sent": 0,
+    "filtered": 0,
+    "location_filtered": 0,
+    "seen": 0,
+    "failed": 0,
+    "found_source_counts": {},
+    "sent_source_counts": {}
+  }
 }
