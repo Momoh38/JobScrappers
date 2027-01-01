@@ -12,3 +12,6 @@ REMOVED (Only these are actually payment required, so NO stealing )
 5. jooble         ❌ Paid API
 6. dailyremote    ❌ 403 Forbidden
 
+## Blocked / Not Added
+- skillcareerhub.com ❌ `robots.txt` disallows `/api/` and `/_next/`; its allowed job pages are client-only shells with no server-rendered listings
+
