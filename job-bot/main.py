@@ -64,6 +64,7 @@ from scrapers.cryptojobslist  import scrape_cryptojobslist
 from scrapers.web3career      import scrape_web3career
 from scrapers.skipthedrive    import scrape_skipthedrive
 from scrapers.nodesk          import scrape_nodesk
+from scrapers.entryleveljobs  import scrape_entryleveljobs
 
 # Social Media - GOOD (Nigeria-friendly, NEVER filter)
 from scrapers.telegram_channels import scrape_telegram_channels
@@ -272,6 +273,7 @@ def run():
         ("Web3.career",         scrape_web3career),
         ("SkipTheDrive",        scrape_skipthedrive),
         ("NoDesk",              scrape_nodesk),
+        ("EntryLevelJobs",      scrape_entryleveljobs),
 
         # Social Media (NEVER FILTER - Nigerian job groups)
         ("Telegram",            scrape_telegram_channels),

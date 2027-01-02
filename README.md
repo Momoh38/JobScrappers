@@ -1,6 +1,6 @@
 # 🔍 JobScrappers
 
-A fully automated job alert bot that scrapes **34 job platforms** across the web and delivers each job as a clean, simple message directly to your private **Telegram channel** every 30 minutes, completely free.
+A fully automated job alert bot that scrapes **35 job platforms** across the web and delivers each job as a clean, simple message directly to your private **Telegram channel** every 30 minutes, completely free.
 
 **For job seekers:** Join our Telegram channel to receive daily job alerts.
 **For developers:** Follow this guide to build and run your own instance.
@@ -79,7 +79,7 @@ Every time the bot runs (every 30 minutes via GitHub Actions), it follows these 
 
 ```
 1. WAKE UP      — GitHub Actions triggers the script (every 30 minutes)
-2. SCRAPE       — 34 scrapers run, collecting job listings
+2. SCRAPE       — 35 scrapers run, collecting job listings
 3. DEDUPLICATE  — Jobs already sent are skipped
 4. FILTER       — Location & language filters applied
 5. SEND         — Jobs sent to Telegram as clean messages with apply button
@@ -93,7 +93,7 @@ Every time the bot runs (every 30 minutes via GitHub Actions), it follows these 
 
 ## Features
 
-- ✅ **34 Active Job Sources** — Nigerian job boards, global remote, NGO, Telegram groups
+- ✅ **35 Active Job Sources** — Nigerian job boards, global remote, NGO, Telegram groups
 - ✅ **Runs Every 30 Minutes** — Never miss a job opportunity
 - ✅ **Smart Filtering** — Filters out US-only, Europe-only, Asia, Israel jobs
 - ✅ **Clean Telegram Messages** — Just job title + Apply Now button (no clutter)
@@ -104,7 +104,7 @@ Every time the bot runs (every 30 minutes via GitHub Actions), it follows these 
 
 ---
 
-## Job Sources (34 Active)
+## Job Sources (35 Active)
 
 ### Nigeria-Specific (13 sources)
 | Scraper | Status |
@@ -130,7 +130,7 @@ Every time the bot runs (every 30 minutes via GitHub Actions), it follows these 
 | Africa Jobs | ✅ Active |
 | HireEast | ✅ Active |
 
-### Global Remote (17 sources)
+### Global Remote (18 sources)
 | Scraper | Status |
 |---------|--------|
 | RemoteOK | ✅ Active |
@@ -150,6 +150,7 @@ Every time the bot runs (every 30 minutes via GitHub Actions), it follows these 
 | Web3.career | ✅ Active |
 | SkipTheDrive | ✅ Active |
 | NoDesk | ✅ Active |
+| EntryLevelJobs | ✅ Active |
 
 ### Social Media (1 source — 7 channels)
 | Channel | Status |
@@ -162,7 +163,7 @@ Every time the bot runs (every 30 minutes via GitHub Actions), it follows these 
 | @remotejobss | ✅ Active |
 | @techjobsworld | ✅ Active |
 
-> **All-jobs sources:** Jobspresso, Workable, TalentApply, JustRemote, CryptoJobsList, Web3.career, SkipTheDrive, NoDesk, JobPulseNG, Jobberman Remote, MyJobMag Remote, Jobzilla Remote, HotNigerianJobs Remote, and VAHired return all roles from their source (no customer-support restriction). Nigerian sources are always kept; global boards still go through the Nigeria-friendly location filter.
+> **All-jobs sources:** Jobspresso, Workable, TalentApply, JustRemote, CryptoJobsList, Web3.career, SkipTheDrive, NoDesk, EntryLevelJobs, JobPulseNG, Jobberman Remote, MyJobMag Remote, Jobzilla Remote, HotNigerianJobs Remote, and VAHired return all roles from their source (no customer-support restriction). Nigerian sources are always kept; global boards still go through the Nigeria-friendly location filter.
 
 ---
 
