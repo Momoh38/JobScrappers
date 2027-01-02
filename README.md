@@ -163,7 +163,7 @@ Every time the bot runs (every 30 minutes via GitHub Actions), it follows these 
 | @remotejobss | ✅ Active |
 | @techjobsworld | ✅ Active |
 
-> **All-jobs sources:** Jobspresso, Workable, TalentApply, JustRemote, CryptoJobsList, Web3.career, SkipTheDrive, NoDesk, EntryLevelJobs, JobPulseNG, Jobberman Remote, MyJobMag Remote, Jobzilla Remote, HotNigerianJobs Remote, and VAHired return all roles from their source (no customer-support restriction). Nigerian sources are always kept; global boards still go through the Nigeria-friendly location filter.
+> **All-jobs sources:** Jobspresso, Workable, TalentApply, JustRemote, CryptoJobsList, Web3.career, SkipTheDrive, NoDesk, EntryLevelJobs, JobPulseNG, Jobberman Remote, MyJobMag Remote, Jobzilla Remote, HotNigerianJobs Remote, and VAHired return all roles from their source (no customer-support restriction). Nigerian sources are always kept; global boards still go through the Nigeria-friendly location filter. EntryLevelJobs starts from its general `/jobs/` page, follows its allowed remote role pages and keeps only remote listings that are clearly open to Nigeria-based applicants.
 
 ---
 
